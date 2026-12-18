@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinSmart AI - Micro Smart Round-Up & Wealth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b1c;color:white;font-family:Inter,Arial,sans-serif}
+.glass{background:#0b1630;border:1px solid #1d3152;box-shadow:0 10px 35px #0004}
+.nav{transition:.2s;color:#9caac2}
+.nav:hover,.nav.active{background:#12314a;color:#fff}
+.page{display:none}.page.active{display:block}
+.modal{background:#081329;border:1px solid #29405f}
+input,select{color:white;background:#081329}
+input::placeholder{color:#71809b}
+.progress{height:8px;background:#1c2940;border-radius:20px;overflow:hidden}
+.progress div{height:100%;background:linear-gradient(90deg,#34d399,#60a5fa);transition:width .3s}
+.progress div.warning{background:linear-gradient(90deg,#f59e0b,#ef4444) !important;}
+button{cursor:pointer}
+.chip{background:#12314a;color:#9caac2;border-radius:9999px;padding:.4rem .9rem;font-size:.75rem;transition:.15s;border:1px solid #1d3152}
+.chip:hover{background:#1c4a6e;color:#fff}
+input[type=checkbox]{width:20px;height:20px;accent-color:#34d399}
+
+@keyframes pulse-live {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+.live-dot { width: 10px; height: 10px; background-color: #34d399; border-radius: 50%; display: inline-block; animation: pulse-live 1.5s infinite; }
+.live-dot-off { width: 10px; height: 10px; background-color: #ef4444; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+
+<body>
+
+<!-- ================= 0. LOGIN & AUTH SCREEN ================= -->
+<div id="loginScreen" class="fixed inset-0 z-[100] bg-[#050b1c] flex items-center justify-center p-5">
+<div class="glass rounded-3xl p-8 w-full max-w-md text-center">
+<div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-blue-500 flex items-center justify-center text-3xl mx-auto mb-4">🪙</div>
+<h1 class="text-2xl font-bold mb-1">FinSmart AI</h1>
+<p class="text-xs text-slate-400 mb-6">Micro Spare-Change Wealth & Budgeting</p>
+
+<div id="loginStep1" class="space-y-4 text-left">
+<div>
+<label class="text-xs text-slate-400">Your Name</label>
+<input id="loginName" class="w-full p-3 rounded-xl border border-slate-700 mt-1" placeholder="Enter your name">
+</div>
+<div>
+<label class="text-xs text-slate-400">Mobile Number</label>
+<input id="loginPhone" type="tel" maxlength="10" class="w-full p-3 rounded-xl border border-slate-700 mt-1" placeholder="10-digit mobile number">
+</div>
+<div>
+<label class="text-xs text-slate-400">Avatar / Gender</label>
+<select id="loginGender" class="w-full p-3 rounded-xl border border-slate-700 mt-1">
+<option value="👦">👦 Boy / Male</option>
+<option value="👧">👧 Girl / Female</option>
+<option value="🤖">🤖 Bot / Other</option>
+</select>
+</div>
+<button onclick="requestLoginOtp()" class="w-full bg-emerald-400 text-black p-3 rounded-xl font-bold mt-2">Send Login OTP</button>
+</div>
+
+<div id="loginStep2" class="space-y-4 text-left hidden">
+<div class="bg-slate-900 p-3 rounded-xl border border-slate-700 text-xs text-slate-300 text-center mb-2">
+🔐 OTP sent to your phone.<br><span class="text-emerald-400 font-bold">(Demo OTP Password: 1234)</span>
+</div>
+<div>
+<label class="text-xs text-slate-400">Enter 4-Digit OTP Password</label>
+<input id="loginOtpInput" type="password" maxlength="4" class="w-full p-3 rounded-xl border border-slate-700 tracking-widest text-center text-lg mt-1" placeholder="••••">
+</div>
+<button onclick="verifyLoginOtp()" class="w-full bg-emerald-400 text-black p-3 rounded-xl font-bold mt-2">Verify & Enter</button>
+<button onclick="backToLoginStep1()" class="w-full bg-slate-800 text-slate-300 p-2.5 rounded-xl text-xs mt-1">← Change Mobile</button>
+</div>
+
+</div>
+</div>
+
+<!-- ================= SIDEBAR NAVIGATION ================= -->
+<aside id="sidebar" class="fixed z-50 left-0 top-0 bottom-0 w-64 bg-[#071127] p-5 overflow-y-auto">
+<div class="flex items-center gap-3 mb-8">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-blue-500 flex items-center justify-center text-xl">🪙</div>
+<div>
+<h1 class="font-bold">FinSmart AI</h1>
+<p class="text-xs text-slate-400">Micro Round-Up</p>
+</div>
+</div>
+
+<nav class="space-y-2">
+<button class="nav active w-full text-left p-3 rounded-xl text-sm" onclick="showPage('dashboard',this)">🏠 Dashboard</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('transactions',this)">💳 Transactions</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('budget',this)">📊 Budget</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('ai',this)">✨ AI Assistant</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('investments',this)">📈 Investments & SIP</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('saving',this)">🎯 Micro Round-Up Vault</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('challenges',this)">📅 30-Day Daily Deposit</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('rewards',this)">🎁 Rewards & Coins</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('bank',this)">🏦 Bank & UPI Sync</button>
+<button class="nav w-full text-left p-3 rounded-xl text-sm" onclick="showPage('settings',this)">⚙️ Settings</button>
+</nav>
+</aside>
+
+<!-- ================= MAIN CONTENT CONTAINER ================= -->
+<main class="ml-64 min-h-screen">
+
+<header class="p-6 flex justify-between items-center border-b border-slate-800 relative">
+<div>
+<h2 class="text-2xl font-bold">
+Hello, <span id="headerName">User</span> 👋
+</h2>
+<p class="text-xs text-slate-400">Ultra-light Micro Spare-Change Wealth Generator</p>
+</div>
+
+<div class="flex items-center gap-3">
+<button onclick="toggleProfile()" class="glass p-2 rounded-full">
+<div id="avatarDisplay" class="w-9 h-9 rounded-full flex items-center justify-center text-lg bg-gradient-to-br from-blue-400 to-indigo-500">👦</div>
+</button>
+
+<div id="profileMenu" class="hidden absolute right-6 top-20 modal rounded-xl p-4 w-48 z-40">
+<button onclick="editProfile()" class="block w-full text-left p-2 hover:bg-slate-800 rounded text-sm">👤 Edit Profile</button>
+<button onclick="logout()" class="block w-full text-left p-2 text-red-400 hover:bg-slate-800 rounded text-sm">🚪 Logout</button>
+</div>
+</div>
+</header>
+
+<section class="p-6">
+
+<!-- ================= 1. DASHBOARD SECTION ================= -->
+<div id="dashboard" class="page active">
+<div id="budgetAlertBanner" class="hidden mb-4 p-4 rounded-2xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-between text-xs text-amber-300">
+  <div class="flex items-center gap-2">
+    <span class="text-lg">⚠️</span>
+    <div>
+      <b class="text-sm">Budget Alert!</b>
+      <p>Aapne apna <span id="bannerPercentText">80%</span> budget istemal kar liya hai. Kripya apna kharcha niyantrit karein!</p>
+    </div>
+  </div>
+  <button onclick="this.parentElement.classList.add('hidden')" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
+</div>
+
+<div class="grid md:grid-cols-4 gap-4 mb-5">
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">Total Balance</p>
+<h2 id="balance" class="text-xl font-bold mt-2">₹0.00</h2>
+<p id="bankBalanceDisplay" class="text-xs text-emerald-400 mt-3">Bank Not Linked</p>
+</div>
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">Monthly Budget</p>
+<h2 id="budgetValue" class="text-xl font-bold mt-2">₹25,000</h2>
+<p id="budgetLeft" class="text-xs text-slate-400 mt-3"></p>
+<div class="progress mt-3"><div id="budgetProgress"></div></div>
+</div>
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">Micro Round-Up Vault</p>
+<h2 id="savingsCardValue" class="text-xl font-bold mt-2 text-emerald-400">₹0.00</h2>
+<p class="text-xs text-slate-400 mt-3">Pocket-friendly spare change</p>
+</div>
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">Reward Coins</p>
+<h2 id="coins" class="text-xl font-bold mt-2 text-yellow-400">0</h2>
+<button onclick="showPage('rewards')" class="text-xs text-blue-400 mt-3">View Rewards & Exchange →</button>
+</div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-5">
+<div class="glass rounded-2xl p-5">
+<h3 class="font-bold text-sm mb-4">Expense Breakdown</h3>
+<div class="h-64"><canvas id="chart"></canvas></div>
+</div>
+<div class="glass rounded-2xl p-5">
+<h3 class="font-bold text-sm">✨ FinSmart Micro AI Advisor</h3>
+<div id="miniChat" class="h-44 overflow-y-auto mt-3 space-y-2 text-xs">
+<div class="bg-slate-800 p-3 rounded-xl">
+Namaste! Ask me about today's spending, micro round-ups, or where to invest your spare cash safely.
+</div>
+</div>
+<div class="flex flex-wrap gap-2 mt-3">
+<button class="chip" onclick="askMiniSuggested('Show today transactions')">📅 Today Expenses</button>
+<button class="chip" onclick="askMiniSuggested('How much round up saved?')">🪙 Round-Up Total</button>
+<button class="chip" onclick="askMiniSuggested('Where should I invest?')">💡 Investment Tips</button>
+</div>
+<div class="flex gap-2 mt-3">
+<input id="miniInput" class="flex-1 p-2.5 rounded-xl border border-slate-700 text-xs" placeholder="Ask AI anything...">
+<button onclick="askMiniAI()" class="bg-emerald-400 text-black px-4 rounded-xl text-xs font-bold">➤</button>
+</div>
+</div>
+</div>
+
+<div class="glass rounded-2xl p-5 mt-5">
+<div class="flex justify-between items-center">
+<h3 class="font-bold text-sm">Recent Transactions</h3>
+<button onclick="showPage('transactions')" class="text-blue-400 text-xs">View All</button>
+</div>
+<div id="recentTransactions" class="mt-3 text-slate-400 text-xs">No transactions recorded yet.</div>
+</div>
+</div>
+
+<!-- ================= 2. TRANSACTIONS SECTION ================= -->
+<div id="transactions" class="page">
+<div class="flex justify-between items-center mb-5">
+<h2 class="text-2xl font-bold">Transactions & Micro Round-Ups</h2>
+<button onclick="openTransaction()" class="bg-emerald-400 text-black px-4 py-2 rounded-xl text-xs font-bold">+ Add Transaction</button>
+</div>
+<div class="glass rounded-2xl p-5">
+<div id="transactionList" class="text-slate-400 text-sm">No transactions yet.</div>
+</div>
+</div>
+
+<!-- ================= 3. BUDGET SECTION ================= -->
+<div id="budget" class="page">
+<h2 class="text-2xl font-bold mb-5">Budget Manager</h2>
+<div class="glass rounded-2xl p-6 max-w-xl">
+<label class="text-xs text-slate-400">Monthly Spending Target (₹)</label>
+<input id="budgetInput" type="number" class="w-full p-3 rounded-xl mt-2 border border-slate-700 text-sm">
+<button onclick="saveBudget()" class="mt-4 bg-emerald-400 text-black px-5 py-3 rounded-xl text-sm font-bold">Save Budget</button>
+</div>
+</div>
+
+<!-- ================= 4. AI ASSISTANT SECTION ================= -->
+<div id="ai" class="page">
+<h2 class="text-2xl font-bold mb-5">✨ FinSmart AI Assistant</h2>
+<div class="glass rounded-2xl p-5">
+<div id="chat" class="h-96 overflow-y-auto space-y-3 text-sm">
+<div class="bg-slate-800 p-3 rounded-xl max-w-xl">
+Namaste! I track your micro round-ups carefully so that only proportional spare amounts go into your investment vault. Ask me anything!
+</div>
+</div>
+<div class="flex flex-wrap gap-2 mt-4">
+<button class="chip" onclick="askSuggested('Show today transactions')">📅 Today Transactions</button>
+<button class="chip" onclick="askSuggested('How much round up saved?')">🪙 Round-Up Summary</button>
+<button class="chip" onclick="askSuggested('Where should I invest my money?')">💡 Safe Investment Guide</button>
+</div>
+<div class="flex gap-2 mt-4">
+<input id="aiInput" class="flex-1 p-3 rounded-xl border border-slate-700 text-sm" placeholder="Ask about expenses, round-ups, or savings...">
+<button onclick="sendAI()" class="bg-emerald-400 text-black px-6 rounded-xl font-bold text-sm">Send</button>
+</div>
+</div>
+</div>
+
+<!-- ================= 5. INVESTMENTS & SIP SECTION ================= -->
+<div id="investments" class="page">
+<div class="flex justify-between items-center mb-5">
+<h2 class="text-2xl font-bold">📈 Investment Portfolio & Safe SIP</h2>
+<button onclick="openInvestmentModal()" class="bg-emerald-400 text-black px-4 py-2 rounded-xl text-xs font-bold">+ Add Holding</button>
+</div>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6">
+<div class="glass rounded-2xl p-5"><p class="text-slate-400 text-xs">Total Invested</p><h2 id="totalInvestedVal" class="text-xl font-bold mt-1">₹0.00</h2></div>
+<div class="glass rounded-2xl p-5"><p class="text-slate-400 text-xs">Current Portfolio Value</p><h2 id="currentPortfolioVal" class="text-xl font-bold mt-1">₹0.00</h2></div>
+<div class="glass rounded-2xl p-5"><p class="text-slate-400 text-xs">Total Profit / Loss</p><h2 id="totalPlVal" class="text-xl font-bold mt-1">₹0.00</h2></div>
+</div>
+
+<div class="grid md:grid-cols-2 gap-5 mb-6">
+  <!-- Direct Investment Box -->
+  <div class="glass rounded-2xl p-6">
+    <h3 class="font-bold text-sm mb-2">🚀 Direct Instant Investment</h3>
+    <p class="text-xs text-slate-400 mb-4">Invest cash from your balance into top secure funds or assets.</p>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-slate-400">Select Asset</label>
+        <select id="quickAssetSelect" class="w-full p-3 rounded-xl border border-slate-700 mt-1 text-xs">
+          <option value="Nifty 50 Index Fund">Nifty 50 Index Fund</option>
+          <option value="Reliable Bluechip Stock">Reliable Bluechip Stock</option>
+          <option value="Digital Gold">Digital Gold</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Amount (₹)</label>
+        <input id="quickInvestAmount" type="number" class="w-full p-3 rounded-xl border border-slate-700 mt-1 text-xs" placeholder="e.g. 500">
+      </div>
+      <button onclick="executeSelfInvestment()" class="w-full bg-blue-500 hover:bg-blue-400 text-white font-bold p-3 rounded-xl text-xs">Invest Now</button>
+    </div>
+  </div>
+
+  <!-- Bank / Cash Withdrawal Conversion Box -->
+  <div class="glass rounded-2xl p-6 border border-emerald-500/30">
+    <h3 class="font-bold text-sm mb-2 text-emerald-400">🏦 Convert & Withdraw Investment to Bank</h3>
+    <p class="text-xs text-slate-400 mb-4">Aapne jo paise invest kiye hain, usme se amount redeem karke seedhe Bank ya Wallet me bhejein.</p>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-slate-400">Select Holding to Redeem</label>
+        <select id="withdrawAssetSelect" class="w-full p-3 rounded-xl border border-slate-700 mt-1 text-xs">
+          <option value="">No holdings available</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Withdraw Amount (₹)</label>
+        <input id="withdrawInvestAmount" type="number" class="w-full p-3 rounded-xl border border-slate-700 mt-1 text-xs" placeholder="e.g. 500">
+      </div>
+      <button onclick="withdrawInvestmentToBank()" class="w-full bg-emerald-400 text-black font-bold p-3 rounded-xl text-xs">🔄 Convert & Withdraw to Bank/Balance</button>
+    </div>
+  </div>
+</div>
+
+<div class="glass rounded-2xl p-5">
+<h3 class="font-bold text-sm mb-4">Your Holdings</h3>
+<div id="investmentList" class="text-slate-400 text-sm">No investment holdings added yet.</div>
+</div>
+</div>
+
+<!-- ================= 6. MICRO ROUND-UP & SAVING VAULT SECTION ================= -->
+<div id="saving" class="page">
+<h2 class="text-2xl font-bold mb-5">🎯 Micro Spare-Change Round-Up Vault & Savings</h2>
+<div class="grid lg:grid-cols-2 gap-5">
+<div class="glass rounded-2xl p-6">
+<h3 class="text-base font-bold mb-2">🪙 Category-Based Dynamic Round-Up Engine</h3>
+<p class="text-xs text-slate-400 mb-4">Automatically calculates spare change proportionally based on your payment amount!</p>
+
+<div class="flex items-center justify-between bg-slate-900 p-4 rounded-xl border border-slate-700 mb-4">
+<div>
+<p class="font-bold text-xs">Enable Smart Round-Up</p>
+<p class="text-xs text-slate-400">Locks away proportional spare change into Nifty 50 Fund</p>
+</div>
+<input type="checkbox" id="roundUpToggle" onchange="toggleRoundUpSetting()" checked>
+</div>
+
+<div class="bg-slate-800/50 p-4 rounded-xl">
+<p class="text-xs text-slate-400">Total Saved via Micro Round-Ups:</p>
+<h3 class="text-2xl font-bold text-emerald-400 mt-1">₹<span id="savingTotal">0</span></h3>
+</div>
+</div>
+
+<div class="glass rounded-2xl p-6">
+<h3 class="text-xl font-bold">Vault Manual Deposit</h3>
+<p class="text-xs text-slate-400 mt-1">Manually add cash into your savings vault anytime (Automatically invested into Nifty 50 Index Fund).</p>
+<div class="mt-4 flex gap-2">
+<input id="savingAmountInput" type="number" placeholder="e.g. 100" class="flex-1 p-3 rounded-xl border border-slate-700 text-xs">
+<button onclick="addSavingEntry()" class="bg-emerald-400 text-black px-5 rounded-xl font-bold text-xs">Deposit & Invest</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ================= 7. NEW 30-DAY DAILY ONLINE PAYMENT & SAVINGS ================= -->
+<div id="challenges" class="page">
+<div class="flex justify-between items-center mb-5">
+<div>
+<h2 class="text-2xl font-bold">📅 30-Day Daily Deposit & Auto Convert</h2>
+<p class="text-xs text-slate-400">Roz online deposit karein, coins jeetein aur 30 din me Bank Account me convert karein!</p>
+</div>
+<button onclick="openDayChallengeModal()" class="bg-emerald-400 text-black px-4 py-2 rounded-xl text-xs font-bold">🗓️ Open 30-Day Calendar Chart</button>
+</div>
+
+<div class="grid md:grid-cols-3 gap-5 mb-6">
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">30-Day Progress</p>
+<h2 id="challengeProgressText" class="text-xl font-bold mt-2 text-emerald-400">Day 0 / 30</h2>
+<div class="progress mt-3"><div id="challengeProgressBar" style="width: 0%"></div></div>
+</div>
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">30-Day Saved Vault Pool</p>
+<h2 id="challengeSavedTotal" class="text-xl font-bold mt-2 text-white">₹0.00</h2>
+<p class="text-xs text-slate-400 mt-3">Invested in Nifty 50 Fund</p>
+</div>
+<div class="glass rounded-2xl p-5">
+<p class="text-slate-400 text-xs">Reward Coins Earned</p>
+<h2 id="challengeCoinsEarned" class="text-xl font-bold mt-2 text-yellow-400">0 Coins</h2>
+<p class="text-xs text-slate-400 mt-3">From daily online deposits</p>
+</div>
+</div>
+
+<div class="grid md:grid-cols-2 gap-5">
+<div class="glass rounded-2xl p-6">
+<h3 class="font-bold text-sm mb-2">⚡ Today's Online Deposit & Save</h3>
+<p class="text-xs text-slate-400 mb-4">Koi bhi amount (e.g. ₹10, ₹50, ₹100) online deposit karke apna daily streak maintain karein aur coins jeetein.</p>
+<div class="space-y-3">
+<div>
+<label class="text-xs text-slate-400">Enter Payment/Deposit Amount (₹)</label>
+<input id="dailyDepositAmountInput" type="number" placeholder="e.g. 50" class="w-full p-3 rounded-xl border border-slate-700 text-xs mt-1">
+</div>
+<button onclick="makeDailyOnlineDeposit()" class="w-full bg-emerald-400 text-black font-bold p-3 rounded-xl text-xs">💳 Pay Online & Save for Today (+5 Coins)</button>
+</div>
+</div>
+
+<div class="glass rounded-2xl p-6">
+<h3 class="font-bold text-sm mb-2">🏦 30-Day Conversion to Bank</h3>
+<p class="text-xs text-slate-400 mb-4">Aapki sari jama ki hui rashi aur coins ko seedhe bank account me transfer/convert karein.</p>
+<div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-4">
+<p class="text-xs text-slate-300">Vault Balance Ready: <span id="readyToConvertAmount" class="text-emerald-400 font-bold">₹0.00</span></p>
+<p class="text-xs text-slate-400 mt-1">Linked Bank: <span id="conversionBankName" class="text-blue-400">Not Linked</span></p>
+</div>
+<button onclick="convertVaultToBank()" class="w-full bg-blue-500 hover:bg-blue-400 text-white font-bold p-3 rounded-xl text-xs">🔄 Convert & Transfer Entire Pool to Bank</button>
+</div>
+</div>
+</div>
+
+<!-- ================= 8. REWARDS & COIN EXCHANGE SECTION ================= -->
+<div id="rewards" class="page">
+<h2 class="text-2xl font-bold mb-5">🎁 Rewards & Coin Exchange</h2>
+<div class="glass rounded-2xl p-6 max-w-xl">
+<h3 class="text-lg font-bold mb-2">🪙 Reward Coins to Cash Exchange</h3>
+<p class="text-xs text-slate-400 mb-4">Convert your collected reward coins directly into cash balance or Bank Account (Rate: 10 Coins = ₹1).</p>
+
+<div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-4 flex justify-between items-center">
+<div>
+<p class="text-xs text-slate-400">Available Reward Coins</p>
+<h3 class="text-xl font-bold text-yellow-400" id="exchangeCoinCount">0 Coins</h3>
+</div>
+<div>
+<p class="text-xs text-slate-400">Equivalent Cash Value</p>
+<h3 class="text-xl font-bold text-emerald-400" id="exchangeCashValue">₹0.00</h3>
+</div>
+</div>
+
+<div class="space-y-3">
+<div>
+<label class="text-xs text-slate-400">Coins to Exchange (Min. 10)</label>
+<input id="coinsToExchangeInput" type="number" placeholder="e.g. 50" class="w-full p-3 rounded-xl border border-slate-700 text-xs mt-1">
+</div>
+<button onclick="exchangeCoinsToCash()" class="w-full bg-yellow-400 hover:bg-yellow-500 text-black font-bold p-3 rounded-xl text-xs">Exchange Coins for Cash Balance</button>
+</div>
+</div>
+</div>
+
+<!-- ================= 9. BANK & UPI SYNC SECTION ================= -->
+<div id="bank" class="page">
+<h2 class="text-2xl font-bold mb-5">🏦 Bank & UPI Sync</h2>
+<div class="glass rounded-2xl p-6 max-w-xl space-y-5">
+<div id="bankStatusContainer">
+<p id="linkedBankStatus" class="text-xs text-emerald-400 mb-1 hidden">✅ Status: Bank Linked Successfully!</p>
+<p id="linkedBankBalanceText" class="text-sm font-bold text-white mb-3 hidden">Account Balance: ₹1,00,000.00</p>
+</div>
+
+<div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<span id="smsLiveIndicator" class="live-dot"></span>
+<div>
+<p class="font-bold text-xs">📱 SMS Auto-Read <span id="smsStatusText" class="text-xs text-emerald-400 font-normal">(Active)</span></p>
+<p class="text-xs text-slate-400">Automatically logs expenses and triggers smart round-ups</p>
+</div>
+</div>
+<input type="checkbox" id="smsAutoReadToggle" onchange="toggleSmsAutoRead()" checked>
+</div>
+<p class="text-xs text-slate-400 mb-3">Simulate a bank debit SMS to test proportional round-up:</p>
+<div class="flex gap-2">
+<input id="simulatedSmsInput" class="flex-1 p-2 rounded-xl border border-slate-700 text-xs" placeholder="e.g. Rs. 450 debited via UPI at Restaurant">
+<button onclick="testAutoReadSms()" class="bg-blue-500 text-white px-3 rounded-xl text-xs font-bold">Simulate SMS</button>
+</div>
+</div>
+
+<div>
+<label class="text-xs text-slate-400">Select Bank</label>
+<select id="bankSelect" class="w-full p-3 rounded-xl border border-slate-700 mt-1 text-xs">
+<option value="SBI">State Bank of India (SBI)</option>
+<option value="HDFC">HDFC Bank</option>
+<option value="ICICI">ICICI Bank</option>
+<option value="Axis">Axis Bank</option>
+</select>
+</div>
+<div>
+<label class="text-xs text-slate-400">UPI ID / VPA</label>
+<input id="upiInputId" class="w-full p-3 rounded-xl border border-slate-700 mt-1 text-xs" placeholder="username@oksbi">
+</div>
+<button onclick="sendBankOtp()" class="bg-blue-500 text-white px-5 py-3 rounded-xl font-bold text-xs w-full">Send Secure OTP Password</button>
+
+<div id="otpSection" class="hidden space-y-3 pt-3 border-t border-slate-700">
+<label class="text-xs text-slate-400">Enter 4-Digit OTP Password</label>
+<input id="otpInputCode" type="password" maxlength="4" class="w-full p-3 rounded-xl border border-slate-700 tracking-widest text-center text-sm" placeholder="••••">
+<button onclick="verifyBankOtp()" class="bg-emerald-400 text-black px-5 py-3 rounded-xl font-bold text-xs w-full">Verify & Link Bank</button>
+</div>
+</div>
+</div>
+
+<!-- ================= 10. SETTINGS SECTION ================= -->
+<div id="settings" class="page">
+<h2 class="text-2xl font-bold mb-5">⚙️ Settings</h2>
+<div class="glass rounded-2xl p-6 max-w-xl space-y-5">
+<div>
+<label class="text-xs text-slate-400">Your Name</label>
+<input id="nameInput" class="w-full p-3 rounded-xl border border-slate-700 mt-2 text-xs">
+</div>
+<div>
+<label class="text-xs text-slate-400">Avatar / Gender</label>
+<select id="genderInput" class="w-full p-3 rounded-xl border border-slate-700 mt-2 text-xs">
+<option value="👦">👦 Boy / Male</option>
+<option value="👧">👧 Girl / Female</option>
+<option value="🤖">🤖 Bot / Other</option>
+</select>
+</div>
+<button onclick="saveProfileSettings()" class="bg-emerald-400 text-black px-5 py-2.5 rounded-xl font-bold text-xs">Save Profile</button>
+<hr class="border-slate-700">
+<button onclick="clearData()" class="bg-red-500/20 text-red-400 px-5 py-2.5 rounded-xl text-xs">Reset All Data</button>
+</div>
+</div>
+
+</section>
+</main>
+
+<!-- MODALS -->
+<div id="transactionModal" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-5">
+<div class="modal rounded-2xl p-6 w-full max-w-md">
+<h2 class="text-lg font-bold mb-4">Add Transaction</h2>
+<input id="tName" class="w-full p-3 rounded-xl border border-slate-700 mb-3 text-xs" placeholder="Transaction name (e.g. Tea / Shopping)">
+<input id="tAmount" type="number" class="w-full p-3 rounded-xl border border-slate-700 mb-3 text-xs" placeholder="Amount (₹)">
+<select id="tType" class="w-full p-3 rounded-xl border border-slate-700 mb-3 text-xs">
+<option value="expense">Expense</option>
+<option value="income">Income</option>
+</select>
+<select id="tCategory" class="w-full p-3 rounded-xl border border-slate-700 mb-1 text-xs">
+<option value="Food">Food</option>
+<option value="Bills">Bills</option>
+<option value="Shopping">Shopping</option>
+<option value="Travel">Travel</option>
+<option value="Other">Other</option>
+</select>
+<div class="flex gap-2 mt-3">
+<button onclick="saveTransaction()" class="flex-1 bg-emerald-400 text-black p-3 rounded-xl font-bold text-xs">Save</button>
+<button onclick="closeTransaction()" class="flex-1 bg-slate-700 p-3 rounded-xl text-xs">Cancel</button>
+</div>
+</div>
+</div>
+
+<!-- 30-DAY CHALLENGE DAY-WISE MODAL -->
+<div id="dayChallengeModal" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-5">
+<div class="modal rounded-2xl p-6 w-full max-w-2xl max-h-[85vh] flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-lg font-bold">🗓️ 30-Day Online Savings & Payment Log</h2>
+<button onclick="closeDayChallengeModal()" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
+</div>
+<p class="text-xs text-slate-400 mb-4">Aapke 30 din ke saare daily deposits, unki date aur deposit amounts ki history:</p>
+<div id="dayChallengeList" class="flex-1 overflow-y-auto space-y-2 pr-2 text-xs">
+<!-- Dynamic Day 1 to 30 rendered via JS -->
+</div>
+<div class="mt-4 pt-3 border-t border-slate-700 flex justify-between items-center">
+<p class="text-xs text-slate-300">Total Days Completed: <span id="completedDaysCount" class="text-emerald-400 font-bold">0 / 30 Days</span></p>
+<button onclick="closeDayChallengeModal()" class="bg-slate-700 px-4 py-2 rounded-xl text-xs">Close</button>
+</div>
+</div>
+</div>
+
+<div id="investmentModal" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-5">
+<div class="modal rounded-2xl p-6 w-full max-w-md">
+<h2 class="text-lg font-bold mb-4">Add Investment Holding</h2>
+<input id="invName" class="w-full p-3 rounded-xl border border-slate-700 mb-3 text-xs" placeholder="Asset name">
+<select id="invCategory" class="w-full p-3 rounded-xl border border-slate-700 mb-3 text-xs">
+<option value="Mutual Funds">Mutual Funds</option>
+<option value="Stocks">Stocks</option>
+<option value="Gold">Gold</option>
+</select>
+<input id="invInvested" type="number" class="w-full p-3 rounded-xl border border-slate-700 mb-3 text-xs" placeholder="Invested Amount (₹)">
+<input id="invCurrent" type="number" class="w-full p-3 rounded-xl border border-slate-700 mb-1 text-xs" placeholder="Current Value (₹)">
+<div class="flex gap-2 mt-3">
+<button onclick="saveInvestment()" class="flex-1 bg-emerald-400 text-black p-3 rounded-xl font-bold text-xs">Save</button>
+<button onclick="closeInvestmentModal()" class="flex-1 bg-slate-700 p-3 rounded-xl text-xs">Cancel</button>
+</div>
+</div>
+</div>
+
+<script src="./js/auth.js"></script>
+<script src="./js/dashboard.js"></script>
+<script src="./js/transactions.js"></script>
+<script src="./js/saving.js"></script>
+<script src="./js/challenges.js"></script>
+<script src="./js/investment.js"></script>
+<script src="./js/bank.js"></script>
+<script src="./js/ai.js"></script>
+<script src="./js/budget.js"></script>
+<script src="./js/reward.js"></script>
+<script src="./js/setting.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
